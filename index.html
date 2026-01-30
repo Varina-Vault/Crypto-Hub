@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Crypto Hub v3.1 (Updated)</title>
+    <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
+    <style>
+        /* CSS GIỮ NGUYÊN */
+        :root { --bg-color: #0d1117; --surface-color: #161b22; --primary-color: #39c5f7; --secondary-color: #7ee787; --accent-color: #d2a8ff; --border-color: rgba(139, 148, 158, 0.3); --text-color: #c9d1d9; --text-color-muted: #8b949e; --error-color: #d73a49; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); } 20%, 40%, 60%, 80% { transform: translateX(4px); } }
+        .error-shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Roboto Mono', monospace; background-color: var(--bg-color); color: var(--text-color); display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; padding: 20px; }
+        .container { width: 100%; max-width: 800px; position: relative; }
+        .app-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .app-title { display: flex; align-items: center; gap: 10px; color: var(--primary-color); font-weight: 700; font-size: 1.5rem; text-shadow: 0 0 10px rgba(57, 197, 247, 0.3); }
+        .admin-toggle-btn { background: none; border: 1px solid var(--border-color); color: var(--text-color-muted); padding: 5px 12px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.3s; font-family: inherit; }
+        .admin-toggle-btn:hover { color: var(--accent-color); border-color: var(--accent-color); }
+        .card { background-color: var(--surface-color); border: 1px solid var(--border-color); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 1.5rem; margin-bottom: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); transition: border-color 0.2s; }
+        .card h2 { display: flex; align-items: center; gap: 10px; color: var(--primary-color); font-weight: 500; font-size: 1.25rem; text-shadow: 0 0 5px rgba(57, 197, 247, 0.5); line-height: 1; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; position: relative; }
+        .form-group label { font-size: 0.75rem; font-weight: 700; color: var(--text-color-muted); text-transform: uppercase; letter-spacing: 1px; }
+        input[type="text"], input[type="password"], textarea, select { background-color: #010409; color: var(--text-color); border: 1px solid var(--border-color); border-radius: 6px; padding: 12px; font-family: inherit; width: 100%; transition: border-color 0.3s; }
+        input:focus, textarea:focus { outline: none; border-color: var(--primary-color); }
+        textarea { resize: vertical; min-height: 100px; display: block; }
+        .identity-box { background: rgba(126, 231, 135, 0.05); border: 1px dashed var(--secondary-color); padding: 12px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; transition: all 0.3s; }
+        .identity-box.active { background: rgba(126, 231, 135, 0.1); border-style: solid; }
+        .identity-info { display: flex; align-items: center; gap: 10px; }
+        .identity-status { font-size: 0.9rem; color: var(--secondary-color); font-weight: 500; }
+        .recipients-wrapper { background-color: #010409; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; min-height: 46px; align-items: center; }
+        .recipients-wrapper:focus-within { border-color: var(--primary-color); }
+        .recipient-chip { background-color: rgba(57, 197, 247, 0.15); color: var(--primary-color); border: 1px solid rgba(57, 197, 247, 0.3); border-radius: 100px; padding: 4px 10px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; }
+        .recipient-chip i { font-size: 16px; cursor: pointer; opacity: 0.7; }
+        #recipient-input { flex: 1; min-width: 120px; background: transparent; border: none; padding: 4px; color: var(--text-color); }
+        #recipient-input:focus { outline: none; border: none; }
+        .smart-container { position: relative; background: #010409; border: 1px solid var(--border-color); border-radius: 6px; transition: border-color 0.3s; min-height: 120px; display: flex; flex-direction: column; }
+        .smart-container:focus-within { border-color: var(--primary-color); }
+        .smart-container textarea { border: none; width: 100%; background: transparent; padding-right: 50px; flex: 1; min-height: 120px; }
+        .smart-container.success-glow { border-color: var(--primary-color); box-shadow: 0 0 10px rgba(57, 197, 247, 0.3); }
+        .action-icon-btn { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; background: transparent; border: 1px solid transparent; border-radius: 50%; color: var(--text-color-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; z-index: 5; }
+        .action-icon-btn:hover { background-color: rgba(57, 197, 247, 0.1); color: var(--primary-color); }
+        .action-icon-btn.success { background-color: var(--secondary-color); color: #000; }
+        .file-display { display: none; align-items: center; padding: 12px; height: 100%; min-height: 120px; padding-right: 48px; }
+        .file-icon { color: var(--primary-color); font-size: 36px; margin-right: 12px; }
+        .file-info { flex: 1; overflow: hidden; }
+        .file-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-color); margin-bottom: 4px; }
+        .file-size { font-size: 0.8rem; color: var(--text-color-muted); }
+        .action-buttons { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 10px; }
+        .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 6px; font-weight: 700; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s; background: transparent; border: 1px solid currentColor; font-family: inherit; }
+        .btn-primary { color: var(--primary-color); border-color: var(--primary-color); }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-color); color: #000; }
+        .btn-secondary { color: var(--secondary-color); border-color: var(--secondary-color); }
+        .btn-secondary:hover:not(:disabled) { background: var(--secondary-color); color: #000; }
+        .btn-small { padding: 4px 10px; font-size: 0.8rem; background: var(--surface-color); border: 1px solid var(--border-color); color: var(--text-color); cursor: pointer; border-radius: 4px; }
+        .btn-danger { color: var(--error-color); border-color: var(--error-color); }
+        .btn-danger:hover { background: var(--error-color); color: #fff; }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; filter: grayscale(1); }
+        #admin-panel { display: none; border-color: var(--accent-color); }
+        #admin-panel h2 { color: var(--accent-color); text-shadow: 0 0 5px rgba(210, 168, 255, 0.5); }
+        .user-list { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 1rem; font-size: 0.85rem; table-layout: fixed; }
+        .user-list th:nth-child(1), .user-list td:nth-child(1) { width: 35%; text-align: left; }
+        .user-list th:nth-child(2), .user-list td:nth-child(2) { width: 25%; text-align: center; }
+        .user-list th:nth-child(3), .user-list td:nth-child(3) { width: 20%; text-align: center; }
+        .user-list th:nth-child(4), .user-list td:nth-child(4) { width: 20%; text-align: right; }
+        .user-list th { color: var(--text-color-muted); padding: 12px; border-bottom: 1px solid var(--border-color); text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.5px; }
+        .user-list td { padding: 12px; border-bottom: 1px solid var(--border-color); color: var(--text-color); vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .action-cell { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+        .btn-icon { width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-color); transition: all 0.2s; cursor: pointer; }
+        .btn-icon:hover { border-color: var(--primary-color); color: var(--primary-color); background: rgba(57, 197, 247, 0.1); }
+        .btn-icon.danger:hover { border-color: var(--error-color); color: var(--error-color); background: rgba(215, 58, 73, 0.1); }
+        .status-badge { font-size: 0.7rem; padding: 4px 10px; border-radius: 12px; font-weight: bold; border: 1px solid transparent; display: inline-block; letter-spacing: 0.5px; text-transform: uppercase; }
+        .status-active { color: var(--secondary-color); background: rgba(126, 231, 135, 0.1); border-color: rgba(126, 231, 135, 0.3); }
+        .status-disabled { color: var(--error-color); background: rgba(215, 58, 73, 0.1); border-color: rgba(215, 58, 73, 0.3); }
+        #notification { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); color: #fff; padding: 12px 24px; border-radius: 6px; z-index: 1000; box-shadow: 0 5px 20px rgba(0,0,0,0.5); display: flex; align-items: center; gap: 10px; font-weight: 500; opacity: 0; visibility: hidden; pointer-events: none; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        #notification.show { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+        #notification.error { background-color: var(--error-color); }
+        #notification.success { background-color: #238636; }
+        #notification.info { background-color: var(--primary-color); color: #000; }
+        #notification.loading { background-color: var(--surface-color); color: var(--text-color); border: 1px solid var(--primary-color); }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; display: none; justify-content: center; align-items: center; }
+        .modal { background: var(--surface-color); border: 1px solid var(--border-color); padding: 24px; border-radius: 6px; width: 90%; max-width: 500px; display: flex; flex-direction: column; gap: 15px; }
+        .modal h3 { color: var(--text-color); }
+        .modal-body { max-height: 400px; overflow-y: auto; word-break: break-all; font-size: 0.8rem; background: #010409; padding: 10px; border-radius: 4px; border: 1px solid var(--border-color); color: var(--text-color-muted); }
+        .modal-buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+        .input-options { display: flex; justify-content: flex-end; margin-top: 4px; }
+        .checkbox-wrapper { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+        .checkbox-wrapper input { display: none; }
+        .checkmark { width: 18px; height: 18px; border: 1px solid var(--border-color); border-radius: 4px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+        .checkbox-wrapper input:checked + .checkmark { background: var(--secondary-color); border-color: var(--secondary-color); color: #000; }
+        .checkmark i { font-size: 14px; display: none; }
+        .checkbox-wrapper input:checked + .checkmark i { display: block; }
+        .checkbox-label { font-size: 0.8rem; color: var(--text-color-muted); font-weight: 500; }
+        .checkbox-wrapper:hover .checkbox-label { color: var(--text-color); }
+    </style>
+</head>
+<body>
+
+<div class="container" id="main-app-container">
+    <div class="app-header">
+        <div class="app-title"><i class="material-icons">hub</i>Crypto Hub</div>
+        <button id="admin-toggle" class="admin-toggle-btn"><i class="material-icons">admin_panel_settings</i> Admin Access</button>
+    </div>
+
+    <!-- MAIN INTERFACE -->
+    <div class="card" id="main-interface">
+        <h2><i class="material-icons">lock</i>Secure Message & File</h2>
+
+        <div class="form-group">
+            <label>My Identity (Required)</label>
+            <!-- [UPDATED] Identity Box with Logout Button -->
+            <div class="identity-box" id="identity-box">
+                <div class="identity-info">
+                    <i class="material-icons" id="identity-icon">no_accounts</i>
+                    <span id="identity-status">Not loaded (Guest)</span>
+                </div>
+                <button class="btn-small" id="load-identity-btn">Load Key File</button>
+                <button class="btn-small btn-danger" id="logout-btn" style="display: none;">Logout</button>
+                <input type="file" id="identity-file-input" accept=".json" style="display: none;">
+            </div>
+        </div>
+
+        <div class="form-group" id="recipients-group">
+            <label>Recipients (Who can decrypt)</label>
+            <div class="recipients-wrapper" id="recipients-wrapper">
+                <div id="recipient-chips-container" style="display: flex; gap: 5px;"></div>
+                <input type="text" id="recipient-input" placeholder="Type username & Enter...">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Data Input</label>
+            <div class="smart-container" id="input-container">
+                <textarea id="text-input" placeholder="Enter text to encrypt or Paste result to decrypt..."></textarea>
+                <div class="file-display" id="file-input-display">
+                    <i class="material-icons file-icon">description</i>
+                    <div class="file-info">
+                        <div class="file-name" id="file-input-name">Filename</div>
+                        <div class="file-size" id="file-input-size">Size</div>
+                    </div>
+                </div>
+                <button id="input-attach-btn" class="action-icon-btn" title="Attach File"><i class="material-icons">attach_file</i></button>
+                <input type="file" id="main-file-input" style="display: none;">
+            </div>
+            
+            <div class="input-options">
+                <label class="checkbox-wrapper" title="Sign with your private key to prove origin">
+                    <input type="checkbox" id="sign-checkbox">
+                    <div class="checkmark"><i class="material-icons">check</i></div>
+                    <span class="checkbox-label">Sign Data</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="action-buttons">
+            <button id="encrypt-btn" class="btn btn-primary">
+                <i class="material-icons">enhanced_encryption</i> Encrypt
+            </button>
+            <button id="decrypt-btn" class="btn btn-secondary">
+                <i class="material-icons">vpn_key</i> Decrypt
+            </button>
+        </div>
+
+        <div class="form-group">
+            <label>Result</label>
+            <div class="smart-container" id="output-container">
+                <textarea id="text-output" readonly placeholder="Result will appear here..."></textarea>
+                <div class="file-display" id="file-output-display">
+                    <i class="material-icons file-icon">shield</i>
+                    <div class="file-info">
+                        <div class="file-name" id="file-output-name">Result.enc</div>
+                        <div class="file-size" id="file-output-size"></div>
+                    </div>
+                </div>
+                <button id="output-copy-btn" class="action-icon-btn" style="display:none" title="Copy Text"><i class="material-icons">content_copy</i></button>
+                <button id="output-download-btn" class="action-icon-btn" style="display:none" title="Download File"><i class="material-icons">download</i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN PANEL -->
+    <div class="card" id="admin-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2><i class="material-icons">manage_accounts</i>Admin Console</h2>
+            <button class="btn-small" id="admin-logout">Logout</button>
+        </div>
+        
+        <div class="form-group">
+            <label>Create New User</label>
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="new-username" placeholder="Username (e.g. carol)">
+                <button id="create-user-btn" class="btn btn-primary" style="flex: 0 0 120px; padding: 8px;">Create</button>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>User Management</label>
+            <table class="user-list">
+                <thead><tr><th>User</th><th>Created</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="user-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="login-modal">
+    <div class="modal" style="max-width: 350px;">
+        <h3>Admin Login</h3>
+        <p style="font-size: 0.8rem; color: var(--text-color-muted);">Enter password to manage users.</p>
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="admin-password" placeholder="Enter admin password">
+        </div>
+        <div class="modal-buttons">
+            <button class="btn-small" onclick="document.getElementById('login-modal').style.display='none'">Cancel</button>
+            <button class="btn-small" style="background: var(--primary-color); color: #000; border: none;" id="confirm-login-btn">Login</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="key-modal">
+    <div class="modal">
+        <h3 id="key-modal-title">Public Keys</h3>
+        <div class="modal-body" id="key-modal-content"></div>
+        <div class="modal-buttons">
+            <button class="btn-small" onclick="document.getElementById('key-modal').style.display='none'">Close</button>
+        </div>
+    </div>
+</div>
+
+<div id="notification"><i class="material-icons">info</i> <span>Message</span></div>
+
+<script>
+// --- CONFIGURATION ---
+const SUPABASE_URL = 'https://nlsuzsglwzuzddjcryoh.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_3fwIYp_YpYK7-fRN5pT-9A_3H_fKq-L';
+
+// --- UTILS ---
+const shake = (id) => {
+    const el = document.getElementById(id);
+    if(el) { el.classList.remove('error-shake'); void el.offsetWidth; el.classList.add('error-shake'); }
+};
+
+let notifTimeout;
+const notify = (msg, type = 'success') => {
+    const notif = document.getElementById('notification');
+    if (notifTimeout) clearTimeout(notifTimeout);
+    notif.classList.remove('show');
+    void notif.offsetWidth; 
+    notif.className = type;
+    notif.innerHTML = type === 'loading' 
+        ? `<i class="material-icons">refresh</i><span>${msg}</span>` 
+        : `<i class="material-icons">${type==='error'?'error_outline': type==='info'?'info':'check_circle'}</i><span>${msg}</span>`;
+    notif.classList.add('show');
+    if(type !== 'loading') notifTimeout = setTimeout(() => notif.classList.remove('show'), 3000);
+};
+
+const triggerGlow = () => {
+    const outContainer = document.getElementById('output-container');
+    outContainer.classList.remove('success-glow');
+    void outContainer.offsetWidth; 
+    outContainer.classList.add('success-glow');
+    setTimeout(()=>outContainer.classList.remove('success-glow'), 800);
+};
+
+async function hashPassword(str) {
+    const msgBuffer = new TextEncoder().encode(str);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// --- SUPABASE CLIENT ---
+let supabase = null;
+
+const StorageService = {
+    init() {
+        try {
+            supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            return true;
+        } catch (e) { console.error("Supabase Init Failed:", e); return false; }
+    },
+    async getUsers() {
+        if(!supabase) return [];
+        const { data, error } = await supabase.from('users').select('*').order('created_at', { ascending: true });
+        if (error) { console.error('Get Users Error:', error); return []; }
+        return data.map(u => ({ username: u.username, pubKeys: u.public_keys, isAdmin: u.is_admin, disabled: u.is_disabled, createdAt: u.created_at, passwordHash: u.password_hash }));
+    },
+    async getUser(username) {
+        if(!supabase) return null;
+        const { data, error } = await supabase.from('users').select('*').eq('username', username).maybeSingle();
+        if (error || !data) return null;
+        return { username: data.username, pubKeys: data.public_keys, isAdmin: data.is_admin, disabled: data.is_disabled, passwordHash: data.password_hash };
+    },
+    async createUser(username, pubKeys, isAdmin = false) {
+        const { data, error } = await supabase.from('users').insert([{ username, public_keys: pubKeys, is_admin: isAdmin, is_disabled: false }]).select();
+        if (error) throw new Error(error.code === '23505' ? "Username already exists" : error.message);
+        return data;
+    },
+    async updateUserStatus(username, isDisabled) {
+        const { error } = await supabase.from('users').update({ is_disabled: isDisabled }).eq('username', username);
+        if (error) throw error;
+    },
+    async deleteUser(username) {
+        const { error } = await supabase.from('users').delete().eq('username', username);
+        if (error) throw error;
+    }
+};
+
+// --- CRYPTO SERVICE ---
+const CryptoService = {
+    ALG_ENC: { name: "RSA-OAEP", hash: "SHA-256" },
+    ALG_SIGN: { name: "ECDSA", namedCurve: "P-256" },
+    ALG_SYM: { name: "AES-GCM", length: 256 },
+
+    async generateUserKeys() {
+        const encKeyPair = await window.crypto.subtle.generateKey({ name: "RSA-OAEP", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["encrypt", "decrypt"]);
+        const signKeyPair = await window.crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+        return { encKeyPair, signKeyPair };
+    },
+    async exportKey(key) { return await window.crypto.subtle.exportKey("jwk", key); },
+    async importKey(jwk, type, usage) {
+        const alg = type === 'enc' ? this.ALG_ENC : this.ALG_SIGN;
+        return await window.crypto.subtle.importKey("jwk", jwk, alg, true, [usage]);
+    },
+    async encryptPackage(dataBuffer, recipientsPublicKeys, senderSigningKey, filename = null) {
+        const sessionKey = await window.crypto.subtle.generateKey(this.ALG_SYM, true, ["encrypt", "decrypt"]);
+        const iv = window.crypto.getRandomValues(new Uint8Array(12));
+        const encryptedData = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, sessionKey, dataBuffer);
+        const exportedSessionKey = await window.crypto.subtle.exportKey("raw", sessionKey);
+        const encryptedKeys = {};
+        for (const [username, pubKeyJWK] of Object.entries(recipientsPublicKeys)) {
+            const pubKey = await this.importKey(pubKeyJWK, 'enc', 'encrypt');
+            const wrappedKey = await window.crypto.subtle.encrypt({ name: "RSA-OAEP" }, pubKey, exportedSessionKey);
+            encryptedKeys[username] = this.buf2base64(wrappedKey);
+        }
+        let signature = null, senderUsername = null; 
+        if (senderSigningKey && senderSigningKey.key) {
+            const sigBuf = await window.crypto.subtle.sign({ name: "ECDSA", hash: {name: "SHA-256"} }, senderSigningKey.key, encryptedData);
+            signature = this.buf2base64(sigBuf);
+            senderUsername = senderSigningKey.username;
+        }
+        return JSON.stringify({ meta: { filename: filename, type: filename ? 'file' : 'text', ts: Date.now(), sender: senderUsername }, iv: this.buf2base64(iv), keys: encryptedKeys, payload: this.buf2base64(encryptedData), signature: signature });
+    },
+    async decryptPackage(pkgJson, recipientPrivateKey) {
+        const pkg = JSON.parse(pkgJson);
+        let sessionKeyRaw = null;
+        for (const encKeyBase64 of Object.values(pkg.keys)) {
+            try { sessionKeyRaw = await window.crypto.subtle.decrypt({ name: "RSA-OAEP" }, recipientPrivateKey, this.base642buf(encKeyBase64)); if (sessionKeyRaw) break; } catch (e) {}
+        }
+        if (!sessionKeyRaw) throw new Error("You are not authorized to decrypt this package.");
+        const sessionKey = await window.crypto.subtle.importKey("raw", sessionKeyRaw, this.ALG_SYM, true, ["decrypt"]);
+        const decryptedBuffer = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv: this.base642buf(pkg.iv) }, sessionKey, this.base642buf(pkg.payload));
+        let verifyStatus = 'none';
+        if (pkg.signature && pkg.meta.sender) {
+            const senderUser = await StorageService.getUser(pkg.meta.sender);
+            if (senderUser && senderUser.pubKeys && !senderUser.disabled) {
+                try {
+                    const senderKey = await this.importKey(senderUser.pubKeys.sign, 'sign', 'verify');
+                    const isValid = await window.crypto.subtle.verify({ name: "ECDSA", hash: {name: "SHA-256"} }, senderKey, this.base642buf(pkg.signature), this.base642buf(pkg.payload));
+                    verifyStatus = isValid ? 'valid' : 'invalid';
+                } catch(e) { verifyStatus = 'invalid'; }
+            } else { verifyStatus = 'unknown_sender'; }
+        }
+        return { buffer: decryptedBuffer, meta: pkg.meta, verifyStatus: verifyStatus };
+    },
+    buf2base64(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))); },
+    base642buf(str) { return Uint8Array.from(atob(str), c => c.charCodeAt(0)); }
+};
+
+// --- APP LOGIC ---
+document.addEventListener('DOMContentLoaded', async () => {
+    StorageService.init();
+
+    const state = { currentUser: null, recipients: new Set(), inputType: 'text', adminLoggedIn: false, processedBuffer: null, processedFilename: '' };
+    const DOM = {
+        adminToggle: document.getElementById('admin-toggle'), adminPanel: document.getElementById('admin-panel'), mainInterface: document.getElementById('main-interface'),
+        loginModal: document.getElementById('login-modal'), keyModal: document.getElementById('key-modal'),
+        identityInput: document.getElementById('identity-file-input'), recipientInput: document.getElementById('recipient-input'),
+        textInput: document.getElementById('text-input'), fileInput: document.getElementById('main-file-input'), signCheckbox: document.getElementById('sign-checkbox'),
+        encryptBtn: document.getElementById('encrypt-btn'), decryptBtn: document.getElementById('decrypt-btn'), attachBtn: document.getElementById('input-attach-btn'),
+        // [UPDATED] Added Logout Button to DOM
+        logoutBtn: document.getElementById('logout-btn'), loadKeyBtn: document.getElementById('load-identity-btn')
+    };
+
+    // [UPDATED] Logout Function
+    const logoutUser = () => {
+        state.currentUser = null;
+        document.getElementById('identity-status').textContent = 'Not loaded (Guest)';
+        document.getElementById('identity-status').style.color = 'var(--secondary-color)';
+        document.getElementById('identity-icon').textContent = 'no_accounts';
+        document.getElementById('identity-box').classList.remove('active');
+        state.recipients.clear();
+        document.getElementById('recipient-chips-container').innerHTML = '';
+        DOM.identityInput.value = ''; // Reset file input
+        
+        // Show Load button, Hide Logout button
+        DOM.logoutBtn.style.display = 'none';
+        DOM.loadKeyBtn.style.display = 'inline-flex';
+        
+        notify('Logged out', 'info');
+    };
+
+    // --- REALTIME ---
+    supabase.channel('public:users')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, (payload) => {
+        if (!state.currentUser) return;
+        if (payload.eventType === 'DELETE' && payload.old.username === state.currentUser.username) {
+            logoutUser(); notify('Your account has been DELETED by admin.', 'error');
+        }
+        if (payload.eventType === 'UPDATE' && payload.new.username === state.currentUser.username && payload.new.is_disabled) {
+            logoutUser(); notify('Your account has been DISABLED by admin.', 'error');
+        }
+    }).subscribe();
+
+    // --- ADMIN ---
+    DOM.adminToggle.addEventListener('click', async () => {
+        if(state.adminLoggedIn) { DOM.mainInterface.style.display = 'none'; DOM.adminPanel.style.display = 'flex'; await renderUserTable(); } 
+        else { DOM.loginModal.style.display = 'flex'; document.getElementById('admin-password').value = ''; document.getElementById('admin-password').focus(); }
+    });
+    document.getElementById('admin-password').addEventListener('keydown', (e) => { if(e.key === 'Enter') { e.preventDefault(); document.getElementById('confirm-login-btn').click(); }});
+    document.getElementById('confirm-login-btn').addEventListener('click', async () => {
+        const pwd = document.getElementById('admin-password').value;
+        const btn = document.getElementById('confirm-login-btn');
+        if (!pwd) { shake('admin-password'); return; }
+        btn.textContent = 'Checking...';
+        try {
+            const adminUser = await StorageService.getUser('admin');
+            if (adminUser && adminUser.passwordHash) {
+                if (await hashPassword(pwd) === adminUser.passwordHash) {
+                    state.adminLoggedIn = true; DOM.loginModal.style.display = 'none'; DOM.adminToggle.innerHTML = '<i class="material-icons">admin_panel_settings</i> Panel'; DOM.adminToggle.click(); notify('Admin Login Successful');
+                } else { shake('admin-password'); notify('Invalid Password', 'error'); }
+            } else { notify('Admin account not configured in DB', 'error'); }
+        } catch (e) { console.error(e); notify('Login Error', 'error'); } finally { btn.textContent = 'Login'; }
+    });
+    document.getElementById('admin-logout').addEventListener('click', () => { state.adminLoggedIn = false; DOM.adminPanel.style.display = 'none'; DOM.mainInterface.style.display = 'flex'; DOM.adminToggle.innerHTML = '<i class="material-icons">admin_panel_settings</i> Admin Access'; });
+
+    const renderUserTable = async () => {
+        notify('Loading users...', 'loading');
+        try {
+            const users = await StorageService.getUsers();
+            const notif = document.getElementById('notification');
+            if(notif.classList.contains('loading')) { notif.classList.remove('show'); if(notifTimeout) clearTimeout(notifTimeout); }
+            document.getElementById('user-table-body').innerHTML = users.map(u => {
+                const date = u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-GB') : '-';
+                return `<tr><td><strong>${u.username}</strong> ${u.isAdmin?'(Admin)':''}</td><td><small style="color:var(--text-color-muted)">${date}</small></td><td>${u.disabled ? '<span class="status-badge status-disabled">DISABLED</span>' : '<span class="status-badge status-active">Active</span>'}</td><td><div class="action-cell">${u.pubKeys ? `<button class="btn-icon" onclick="viewKeys('${u.username}')" title="View Keys"><i class="material-icons" style="font-size:16px">vpn_key</i></button>` : ''}${!u.isAdmin ? `<button class="btn-icon" onclick="toggleUser('${u.username}')" title="${u.disabled ? 'Enable User' : 'Disable User'}"><i class="material-icons" style="font-size:16px">${u.disabled?'check':'block'}</i></button><button class="btn-icon danger" onclick="deleteUser('${u.username}')" title="Delete User"><i class="material-icons" style="font-size:16px">delete</i></button>` : ''}</div></td></tr>`;
+            }).join('');
+        } catch (e) { notify('Failed to load users', 'error'); }
+    };
+    window.viewKeys = async (username) => {
+        notify('Fetching keys...', 'loading'); const u = await StorageService.getUser(username);
+        if(!u || !u.pubKeys) return;
+        document.getElementById('key-modal-title').textContent = `Keys: ${username}`;
+        document.getElementById('key-modal-content').innerHTML = `<strong>Encryption (RSA):</strong><br>${JSON.stringify(u.pubKeys.enc).slice(0,100)}...<br><br><strong>Signing (ECDSA):</strong><br>${JSON.stringify(u.pubKeys.sign).slice(0,100)}...`;
+        DOM.keyModal.style.display = 'flex'; const notif = document.getElementById('notification'); if(notif.classList.contains('loading')) notif.classList.remove('show');
+    };
+    window.toggleUser = async (username) => { try { const u = await StorageService.getUser(username); await StorageService.updateUserStatus(username, !u.disabled); await renderUserTable(); notify('User status updated'); } catch (e) { notify('Update failed', 'error'); } };
+    window.deleteUser = async (username) => { if(confirm(`Delete user "${username}"?`)) { try { await StorageService.deleteUser(username); await renderUserTable(); notify('User deleted'); } catch (e) { notify('Delete failed', 'error'); } } };
+
+    document.getElementById('new-username').addEventListener('keydown', (e) => { if(e.key === 'Enter') { e.preventDefault(); document.getElementById('create-user-btn').click(); } });
+    document.getElementById('create-user-btn').addEventListener('click', async () => {
+        const username = document.getElementById('new-username').value.trim().toLowerCase();
+        if(!username) { shake('new-username'); return; }
+        notify('Creating...', 'loading');
+        try {
+            const keys = await CryptoService.generateUserKeys();
+            const pubKeys = { enc: await CryptoService.exportKey(keys.encKeyPair.publicKey), sign: await CryptoService.exportKey(keys.signKeyPair.publicKey) };
+            await StorageService.createUser(username, pubKeys);
+            const blob = new Blob([JSON.stringify({ username, created: new Date().toISOString(), keys: { enc: await CryptoService.exportKey(keys.encKeyPair.privateKey), sign: await CryptoService.exportKey(keys.signKeyPair.privateKey) } }, null, 2)], {type: 'application/json'});
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${username}_private_identity.json`; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            notify(`User ${username} created!`); document.getElementById('new-username').value = ''; await renderUserTable();
+        } catch(e) { console.error(e); notify(e.message, 'error'); shake('new-username'); }
+    });
+
+    // --- IDENTITY (Updated Logic) ---
+    DOM.loadKeyBtn.addEventListener('click', () => DOM.identityInput.click());
+    DOM.logoutBtn.addEventListener('click', logoutUser);
+
+    DOM.identityInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        
+        // [IMPORTANT FIX] Reset input value immediately so change event fires again even for the same file
+        e.target.value = '';
+
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = async (evt) => {
+            notify('Checking identity...', 'loading');
+            try {
+                const data = JSON.parse(evt.target.result);
+                const serverUser = await StorageService.getUser(data.username);
+                if (!serverUser) throw new Error("User does not exist on server.");
+                if (serverUser.disabled) throw new Error("Account is disabled.");
+
+                // Validate Key Pair
+                const privKey = await CryptoService.importKey(data.keys.sign, 'sign', 'sign');
+                const testData = new TextEncoder().encode("verify");
+                const sig = await window.crypto.subtle.sign({name:"ECDSA", hash:{name:"SHA-256"}}, privKey, testData);
+                const serverPubKey = await CryptoService.importKey(serverUser.pubKeys.sign, 'sign', 'verify');
+                const isValid = await window.crypto.subtle.verify({name:"ECDSA", hash:{name:"SHA-256"}}, serverPubKey, sig, testData);
+                if(!isValid) throw new Error("Key mismatch! Fake identity file detected.");
+
+                state.currentUser = { username: data.username, keys: { enc: await CryptoService.importKey(data.keys.enc, 'enc', 'decrypt'), sign: privKey } };
+                document.getElementById('identity-status').textContent = `Logged in: ${data.username}`;
+                document.getElementById('identity-status').style.color = 'var(--primary-color)';
+                document.getElementById('identity-icon').textContent = 'verified_user'; document.getElementById('identity-box').classList.add('active');
+                
+                // Switch Buttons
+                DOM.loadKeyBtn.style.display = 'none';
+                DOM.logoutBtn.style.display = 'inline-flex';
+
+                addRecipient(data.username); notify(`Welcome ${data.username}`);
+            } catch (err) { 
+                shake('identity-box'); 
+                // Ensure logout if failed
+                if(state.currentUser) logoutUser();
+                notify(err.message || 'Invalid Key File', 'error'); 
+            }
+        }; reader.readAsText(file);
+    });
+
+    // --- ENCRYPT/DECRYPT ---
+    DOM.recipientInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') { e.preventDefault(); addRecipient(DOM.recipientInput.value.trim().toLowerCase()); DOM.recipientInput.value = ''; } });
+    const addRecipient = async (u) => {
+        if(!u) { if(state.recipients.size===0) document.getElementById('recipient-chips-container').innerHTML = ''; return; }
+        if(state.recipients.has(u)) return;
+        notify(`Searching user: ${u}...`, 'loading');
+        try {
+            const user = await StorageService.getUser(u);
+            const notif = document.getElementById('notification');
+            if(notif.classList.contains('loading')) { notif.classList.remove('show'); if(notifTimeout) clearTimeout(notifTimeout); }
+            if(!user || !user.pubKeys || user.disabled) { shake('recipients-wrapper'); return notify(`User "${u}" invalid or disabled`, 'error'); }
+            state.recipients.add(u);
+            document.getElementById('recipient-chips-container').innerHTML = Array.from(state.recipients).map(name => `<div class="recipient-chip"><span>${name}</span><i class="material-icons" onclick="document.dispatchEvent(new CustomEvent('remove-recipient', {detail: '${name}'}))">close</i></div>`).join('');
+        } catch (e) { notify('Network Error', 'error'); }
+    };
+    document.addEventListener('remove-recipient', (e) => { state.recipients.delete(e.detail); addRecipient(''); });
+
+    DOM.attachBtn.addEventListener('click', () => { if (state.inputType === 'text') { DOM.fileInput.click(); } else { state.inputType = 'text'; DOM.fileInput.value = ''; document.getElementById('text-input').style.display = 'block'; document.getElementById('file-input-display').style.display = 'none'; DOM.attachBtn.innerHTML = '<i class="material-icons">attach_file</i>'; DOM.attachBtn.classList.remove('success'); } });
+    DOM.fileInput.addEventListener('change', () => { if(DOM.fileInput.files[0]) { state.inputType = 'file'; document.getElementById('text-input').style.display = 'none'; document.getElementById('file-input-display').style.display = 'flex'; document.getElementById('file-input-name').textContent = DOM.fileInput.files[0].name; document.getElementById('file-input-size').textContent = (DOM.fileInput.files[0].size/1024).toFixed(2) + ' KB'; DOM.attachBtn.innerHTML = '<i class="material-icons">close</i>'; DOM.attachBtn.classList.add('success'); } });
+
+    DOM.encryptBtn.addEventListener('click', async () => {
+        if(state.recipients.size === 0) { shake('recipients-group'); return notify('Please add recipients!', 'error'); }
+        
+        if(state.currentUser) {
+            const validUser = await StorageService.getUser(state.currentUser.username);
+            if (!validUser || validUser.disabled) { logoutUser(); shake('identity-box'); return notify('Operation Blocked: Account is disabled or deleted.', 'error'); }
+        }
+
+        let dataBuffer, filename = null;
+        if (state.inputType === 'text') { const txt = document.getElementById('text-input').value; if(!txt) { shake('input-container'); return notify('Please enter text!', 'error'); } dataBuffer = new TextEncoder().encode(txt); } 
+        else { const file = DOM.fileInput.files[0]; if(!file) { shake('input-container'); return notify('Please select a file!', 'error'); } dataBuffer = await file.arrayBuffer(); filename = file.name; }
+        DOM.encryptBtn.disabled = true; DOM.encryptBtn.innerHTML = 'Encrypting...';
+        try {
+            const recipientsKeys = {};
+            for(const u of state.recipients) { const user = await StorageService.getUser(u); if(user) recipientsKeys[u] = user.pubKeys.enc; }
+            const signingKey = DOM.signCheckbox.checked && state.currentUser ? { key: state.currentUser.keys.sign, username: state.currentUser.username } : null;
+            if(DOM.signCheckbox.checked && !state.currentUser) { notify('Load identity to sign!', 'error'); shake('identity-box'); DOM.encryptBtn.disabled = false; DOM.encryptBtn.innerHTML = '<i class="material-icons">enhanced_encryption</i> Encrypt'; return; }
+            const packageJson = await CryptoService.encryptPackage(dataBuffer, recipientsKeys, signingKey, filename);
+            if(filename) {
+                state.processedBuffer = new Blob([packageJson], {type: 'application/json'}); state.processedFilename = filename + '.enc';
+                document.getElementById('text-output').style.display = 'none'; document.getElementById('file-output-display').style.display = 'flex';
+                document.getElementById('file-output-name').textContent = state.processedFilename; document.getElementById('file-output-size').textContent = (state.processedBuffer.size/1024).toFixed(2) + ' KB';
+                document.getElementById('output-copy-btn').style.display = 'none'; document.getElementById('output-download-btn').style.display = 'flex';
+            } else {
+                document.getElementById('text-output').value = packageJson; document.getElementById('text-output').style.display = 'block'; document.getElementById('file-output-display').style.display = 'none';
+                document.getElementById('output-copy-btn').style.display = 'flex'; document.getElementById('output-download-btn').style.display = 'none';
+            }
+            triggerGlow(); notify('Encryption Successful!');
+        } catch(e) { console.error(e); notify(e.message, 'error'); } finally { DOM.encryptBtn.disabled = false; DOM.encryptBtn.innerHTML = '<i class="material-icons">enhanced_encryption</i> Encrypt'; }
+    });
+
+    DOM.decryptBtn.addEventListener('click', async () => {
+        if (!state.currentUser) { shake('identity-box'); return notify('Please Load Identity first!', 'error'); }
+        const validUser = await StorageService.getUser(state.currentUser.username);
+        if (!validUser || validUser.disabled) { logoutUser(); shake('identity-box'); return notify('Operation Blocked: Account is disabled or deleted.', 'error'); }
+
+        let packageText = state.inputType === 'file' ? await DOM.fileInput.files[0].text() : document.getElementById('text-input').value.trim();
+        if(!packageText) { shake('input-container'); return notify('No data to decrypt', 'error'); }
+        DOM.decryptBtn.disabled = true; DOM.decryptBtn.textContent = 'Decrypting...';
+        try {
+            const result = await CryptoService.decryptPackage(packageText, state.currentUser.keys.enc);
+            if(result.meta.type === 'file') {
+                document.getElementById('text-output').style.display = 'none'; document.getElementById('file-output-display').style.display = 'flex';
+                state.processedBuffer = new Blob([result.buffer]); state.processedFilename = result.meta.filename || 'decrypted_file';
+                document.getElementById('file-output-name').textContent = state.processedFilename; document.getElementById('file-output-size').textContent = (result.buffer.byteLength/1024).toFixed(2) + ' KB';
+                document.getElementById('output-copy-btn').style.display = 'none'; document.getElementById('output-download-btn').style.display = 'flex';
+            } else {
+                document.getElementById('text-output').value = new TextDecoder().decode(result.buffer); document.getElementById('text-output').style.display = 'block'; document.getElementById('file-output-display').style.display = 'none';
+                document.getElementById('output-copy-btn').style.display = 'flex'; document.getElementById('output-download-btn').style.display = 'none';
+            }
+            triggerGlow();
+            if(result.verifyStatus === 'valid') notify(`Verified: Signed by ${result.meta.sender}`, 'success');
+            else if(result.verifyStatus === 'invalid') notify('WARNING: Invalid Signature!', 'error');
+            else notify('Decryption Successful (Unsigned)');
+        } catch (e) { console.error(e); notify('Decryption failed. Check key or inputs.', 'error'); shake('input-container'); } finally { DOM.decryptBtn.disabled = false; DOM.decryptBtn.innerHTML = '<i class="material-icons">vpn_key</i> Decrypt'; }
+    });
+
+    document.getElementById('output-copy-btn').addEventListener('click', () => { document.getElementById('text-output').select(); document.execCommand('copy'); notify('Copied to clipboard'); });
+    document.getElementById('output-download-btn').addEventListener('click', () => { if(!state.processedBuffer) return; const url = URL.createObjectURL(state.processedBuffer); const a = document.createElement('a'); a.href = url; a.download = state.processedFilename; document.body.appendChild(a); a.click(); document.body.removeChild(a); });
+});
+</script>
+</body>
+</html>
